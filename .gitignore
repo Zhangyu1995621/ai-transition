@@ -1,0 +1,159 @@
+# ============================================================
+# ai-transition · .gitignore
+#
+# 基线：GitHub 官方 Python.gitignore
+# 补充：.env / *.db / uploads/ / .coverage / htmlcov/ / dist/
+#       （见清单 W1 任务 2「0-0-1」详解）
+#
+# 验收：git status 干净
+#       git ls-files 中不出现 .env / .venv / 任何密钥文件
+# 注意：gitignore 只对「未被跟踪」的文件生效。
+#       若已 git add 过，需先 git rm --cached <file> 再提交。
+# ============================================================
+
+# ---------- 字节码 / 构建产物 ----------
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+# / 锚定仓库根目录，避免误伤将来的 src/lib/
+/lib/
+/lib64/
+parts/
+sdist/
+var/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# ---------- 虚拟环境 ----------
+.venv/
+venv/
+env/
+ENV/
+env.bak/
+venv.bak/
+.python-version
+pip-wheel-metadata/
+
+# ---------- 测试 / 覆盖率 / 静态检查 ----------
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+.hypothesis/
+.tox/
+.nox/
+.mypy_cache/
+.dmypy.json
+dmypy.json
+.pyre/
+.pytype/
+.ruff_cache/
+.cache/
+
+# ---------- 环境变量与密钥（最高优先级）----------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_ed25519
+id_rsa
+*.pub.bak
+credentials.json
+secrets.json
+.secrets/
+*.secret
+token.json
+
+# ---------- IDE / 编辑器 ----------
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+.project
+.pydevproject
+.settings/
+
+# ---------- 操作系统 ----------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ---------- Jupyter ----------
+.ipynb_checkpoints/
+profile_default/
+ipython_config.py
+
+# ---------- 项目专属：上传 / 本地数据库 / 日志 ----------
+uploads/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+logs/
+# 评测日志是证据，取反保留（父目录未被忽略时 ! 才生效）
+!reports/*.log
+tmp/
+temp/
+
+# ---------- 原始语料与离线大文件（体积 / 版权 / 涉密）----------
+# 只忽略原始文档；切片产物、评测集、报告必须提交（见下方「不要忽略」）
+data/raw/
+models/
+ollama_data/
+qdrant_data/
+chroma_data/
+images/*.tar
+wheels/
+*.gguf
+*.bin
+*.safetensors
+*.onnx
+*.pt
+*.pth
+*.tar
+*.zip
+
+# 注意 ! 取反的作用边界（清单 W1「0-0-1」详解）：
+# 目录被整体忽略（如 wheels/、models/）时，Git 不会进入该目录，
+# 在里面写 !wheels/.gitkeep 是无效的。若确实要保留空目录占位，改写成：
+#   wheels/*
+#   !wheels/.gitkeep
+
+# ---------- 个人文件（求职仓库里不该出现手机号 / 邮箱成品）----------
+private/
+简历*.pdf
+resume*.pdf
+*.local.*
+*_local.md
+
+# ============================================================
+# 【不要忽略】以下目录是作品证据，必须进版本库：
+#   docs/        学习清单 HTML
+#   progress/    每周导出的打卡 Markdown（公开进度记录）
+#   eval/        评测集与金标（数字可复现的前提）
+#   reports/     评测报告 / 消融表 / 延迟数据 / 复现命令
+#   .github/     CI 配置与徽章来源
+#   src/ tests/  代码与测试
+# 若上面某条规则误伤了它们，用 ! 取反，例如：!reports/*.json
+# ============================================================
