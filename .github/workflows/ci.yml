@@ -5,9 +5,18 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      # setup-python 的 cache: pip 要求仓库里存在 requirements.txt 或 pyproject.toml；
+      # 缺文件时它会在安装 Python 阶段直接失败，后续 pip install / pytest 全被跳过。
+      # 先显式校验，让失败原因一眼可见，而不是报一句含糊的 "No file matched"。
+      - name: Verify dependency manifest
+        run: |
+          test -f requirements.txt || { echo "::error::requirements.txt is missing from checkout — commit it to the repository"; exit 1; }
+
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
+          cache-dependency-path: requirements.txt
       - run: pip install -r requirements.txt pytest pytest-cov
       - run: pytest -q --cov=src --cov-report=term-missing
