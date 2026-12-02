@@ -142,27 +142,31 @@ docker compose up -d
 
 ## 环境变量样例
 
-真实 `.env` **永不提交**（见 `.gitignore`）。只提交一份无真实值的 `.env.example`，内容形如：
+真实 `.env` **永不提交**（见 `.gitignore`）。仓库里只提交一份无真实值的 `.env.example`，复制后填值即可：
 
-```ini
-# 应用
-APP_ENV=dev
-LOG_LEVEL=INFO
-JWT_SECRET=                     # 留空，本地生成后写进 .env
-
-# 数据
-DATABASE_URL=postgresql+psycopg://user:pass@localhost:5432/ai_transition
-REDIS_URL=redis://localhost:6379/0
-
-# 模型（本地优先，云端 Key 一律不写进仓库）
-LLM_PROVIDER=ollama
-OLLAMA_HOST=http://127.0.0.1:11434
-DEEPSEEK_API_KEY=
-DASHSCOPE_API_KEY=
-MAX_TOKENS_PER_REQUEST=2000
+```bash
+cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
+# 然后编辑 .env，逐项填入真实值；.env 已被 .gitignore:66 忽略
 ```
 
-W2 起用 `pydantic-settings` 读取；缺配置时服务应明确报错，而不是静默用默认值。
+W2 起用 `pydantic-settings` 读取（`src/config.py`），所有键必须带 `APP_` 前缀：
+
+```ini
+APP_OPENAI_API_KEY=           # 必填，SecretStr 包装，日志与 repr 均不显示明文
+APP_LLM_BASE_URL=
+APP_MODEL_NAME=
+APP_REQUEST_TIMEOUT=          # 1–120
+APP_ENV=                      # dev / test / prod
+APP_DEBUG=
+APP_LOG_LEVEL=
+APP_MAX_CONCURRENCY=          # 1–50
+```
+
+优先级为 **构造参数 > 环境变量 > `.env` > 默认值**。缺 `APP_OPENAI_API_KEY` 时 `Settings()` 立即抛 `ValidationError` 并点名字段；类型错、越界、`prod + debug=true` 同样在启动阶段被拒绝，不会静默用默认值。启动时可用 `settings_snapshot()` 打印脱敏配置（密钥只留后 4 位）。
+
+> **W8 待办**：`.env` 里的 `APP_OPENAI_API_KEY` 目前是占位值。真调模型前换成真实 key，再跑
+> `.venv/Scripts/python.exe scripts/check_env.py` 自查（脚本不打印密钥明文）。W2 阶段用
+> `httpx.MockTransport`，不联网、不需要真实 key，所以现在显示「占位值」属正常。
 
 ---
 
