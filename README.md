@@ -8,7 +8,7 @@
 ![CI](https://github.com/Zhangyu1995621/ai-transition/actions/workflows/ci.yml/badge.svg)
 -->
 
-**当前状态：阶段一 · W1 进行中（仓库骨架）**。本仓库目前只有学习清单与仓库元数据；代码、作品、评测报告按周次逐步生成。下面所有「计划 / 进行中 / 已完成」均如实标注，**没做完的不会写成做完**。
+**当前状态：阶段一 · W1 已完成，W2 进行中（工程化）**。仓库已具备 W1 骨架、W2 配置校验与结构化日志模块；作品、评测报告按周次逐步生成。下面所有「计划 / 进行中 / 已完成」均如实标注，**没做完的不会写成做完**。
 
 ---
 
@@ -90,10 +90,13 @@ ai-transition/
 ├── progress/                       # 每周导出的打卡 Markdown【要提交】
 ├── eval/                           # 评测集与金标【要提交】
 ├── reports/                        # 评测报告 / 消融表 / 延迟数据【要提交】
+├── docs/                           # W2 起：日志规范等工程文档【要提交】
+├── scripts/                        # W2 起：本地演示与检查脚本
 ├── src/                            # W1 起逐步建立
 ├── tests/                          # W1 起逐步建立
 ├── .github/workflows/ci.yml         # W1 任务 4 建立
 ├── requirements.txt                # W1 起
+├── requirements-w2.txt             # W2 起：pydantic / httpx / tenacity 等
 └── requirements-dev.txt            # W1 起
 ```
 
@@ -167,6 +170,37 @@ APP_MAX_CONCURRENCY=          # 1–50
 > **W8 待办**：`.env` 里的 `APP_OPENAI_API_KEY` 目前是占位值。真调模型前换成真实 key，再跑
 > `.venv/Scripts/python.exe scripts/check_env.py` 自查（脚本不打印密钥明文）。W2 阶段用
 > `httpx.MockTransport`，不联网、不需要真实 key，所以现在显示「占位值」属正常。
+
+---
+
+## W2 日志与排障
+
+完整字段表、脱敏规则和级别约定见 [docs/logging.md](docs/logging.md)。项目日志由 `src/logging_conf.py` 输出为**单行 JSON**并写到 stdout：
+
+| 字段 | 含义 |
+| --- | --- |
+| `ts` / `level` / `msg` / `logger` | 秒级时间、级别、点分事件名、模块名 |
+| `request_id` | 一次调用的链路 ID，由 `ContextVar` 自动注入；并发 Task 之间不串线 |
+| `model` / `latency_ms` / `tokens` / `status` / `err_type` | 业务埋点，来自 `extra={}` |
+| `exc` | 仅 `exc_info=True` 的 ERROR 日志附带堆栈 |
+
+硬规则：**不打印 API Key 明文**（`SecretStr` 只在快照里留后 4 位）、**不打印用户正文全文**（只记 `prompt_len`）、ERROR 必须带堆栈。`src/clients/base.py` 会输出 `llm.call.start` / `llm.call.ok` / `llm.call.fail` 三类事件。
+
+快速验证（在 `D:\ai-transition` 根目录，已激活 `.venv` 时用 `python`；未激活则换成 `.venv/Scripts/python.exe`）：
+
+```bash
+python scripts/w2_demo.py
+python -m pytest tests/test_w2.py -q -k "json_log or contextvar"
+```
+
+`w2_demo.py` 用 `httpx.MockTransport` 模拟供应商，不联网、不花 token，会依次演练正常调用、20 条并发、401 / 429 / 超时三种故障。装了 `jq` 时可按链路或级别过滤：
+
+```bash
+python scripts/w2_demo.py 2>&1 | jq -c 'select(.request_id=="rid-1")'
+python scripts/w2_demo.py 2>&1 | jq -c 'select(.level=="ERROR") | {ts,msg,err_type,latency_ms}'
+```
+
+没装 `jq` 也没关系，直接看 stdout 里以 `{"ts":` 开头的行即可；项目日志本身就是 JSON，不需要额外解析才能读。若某次调用失败，先用 `request_id` 把 start / fail 两条日志捞齐，再看 `exc` 堆栈和 `err_type` 定位是密钥、限流还是超时。
 
 ---
 
