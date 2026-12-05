@@ -13,14 +13,16 @@ jobs:
         run: |
           test -f requirements.txt || { echo "::error::requirements.txt is missing from checkout — commit it to the repository"; exit 1; }
           test -f requirements-w2.txt || { echo "::error::requirements-w2.txt is missing from checkout — commit it to the repository"; exit 1; }
+          test -f requirements-w3.txt || { echo "::error::requirements-w3.txt is missing from checkout — commit it to the repository"; exit 1; }
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
           cache: pip
-          # 两个依赖文件都进缓存 key，改任意一个都会让缓存失效并重装
+          # 三份依赖文件都进缓存 key，改任意一个都会让缓存失效并重装
           cache-dependency-path: |
             requirements.txt
             requirements-w2.txt
-      - run: pip install -r requirements.txt -r requirements-w2.txt pytest pytest-cov
+            requirements-w3.txt
+      - run: pip install -r requirements.txt -r requirements-w2.txt -r requirements-w3.txt pytest pytest-cov
       - run: pytest -q --cov=src --cov-report=term-missing
