@@ -1,0 +1,4 @@
+# W3 新增依赖；在已激活的 .venv 中执行：pip install -r requirements-w3.txt
+# 说明：httpx 已在 requirements-w2.txt 装过，TestClient 底层复用它，这里不重复声明。
+fastapi>=0.110          # Web 框架：路由 / 依赖注入 / 自动 OpenAPI 都来自它
+uvicorn[standard]>=0.29  # ASGI 服务器；[standard] 附带 --reload 热重载所需的依赖
