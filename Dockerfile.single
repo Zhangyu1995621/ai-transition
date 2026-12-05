@@ -1,0 +1,11 @@
+# 单阶段对照镜像：故意不做任何分层优化，用来量化多阶段构建省下多少体积
+# 与 Dockerfile 的唯一差别是「所有步骤都在同一层、装完不分离 wheel 与编译器」
+FROM python:3.11-slim
+WORKDIR /app
+# 依赖清单与源码一起进同一层：改一行代码就得重装全部依赖
+COPY requirements.txt requirements-w2.txt requirements-w3.txt ./
+COPY src/ /app/src/
+# 直接 pip install，pip 的临时构建目录会留在同一层里
+RUN pip install --no-cache-dir -r requirements.txt -r requirements-w2.txt -r requirements-w3.txt
+EXPOSE 8000
+CMD ["uvicorn", "src.api.main:app", "--host", "0.0.0.0", "--port", "8000"]
