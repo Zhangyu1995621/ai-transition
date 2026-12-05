@@ -2,7 +2,7 @@
 
 > 记录时间：2026-12-04
 > 仓库：`Zhangyu1995621/ai-transition`
-> 状态口径：**已完成的写已完成，待在 GitHub 网页操作的明确标注「待办」**，不粉饰。
+> 状态口径：**已完成 / 待办如实标注，不粉饰**。本文初稿写于 PR 合并前，第 5 节已按 2026-12-05 的实际执行结果更新。
 
 ## 1. 为什么要开 PR，而不是直接 push 到 main
 
@@ -28,7 +28,7 @@ python scripts/w2_demo.py                       exit 0（401 请求 1 次；429 
 git diff --cached --check                        0 空白错误
 ```
 
-CI 门禁（`.github/workflows/ci.yml`）：`on: [push, pull_request]`，同时安装 `requirements.txt` 与 `requirements-w2.txt`，执行 `pytest -q --cov=src`。推分支时已触发一次 run；开 PR 后会再跑一次。
+CI 门禁（`.github/workflows/ci.yml`）：`on: [push, pull_request]`，同时安装 `requirements.txt` 与 `requirements-w2.txt`，执行 `pytest -q --cov=src`。实测共 4 次 run 全绿：推分支 2 次、开 PR 1 次、合并后 main 1 次（编号见第 5 节）。
 
 ## 3. Git 冲突演练（已完成）
 
@@ -77,21 +77,19 @@ git branch -D chore/drill-a chore/drill-b
 - **怎么验证**：本机 22 passed / `src/` 覆盖率 100% / mypy 零报错 / 离线演示 exit 0；CI 会重跑 `pytest -q --cov=src`。
 - **风险与回滚**：全部调用走 `httpx.MockTransport`，不联网、不消耗 token；`.env` 仍是占位值（W8 前才换真实 key）。回滚只需 revert 这条 squash 提交，无数据库 / 线上状态依赖。
 
-## 5. 待办与收尾（尚未完成）
+## 5. 收尾执行记录（2026-12-05 已完成）
 
-1. 【待办】在 GitHub 网页从 `feat/w2-engineering` 开 PR，粘贴第 4 节描述。
-   直达链接：`https://github.com/Zhangyu1995621/ai-transition/pull/new/feat/w2-engineering`
-2. 【待办】等 CI 全绿（Actions 页：`https://github.com/Zhangyu1995621/ai-transition/actions`），Squash and merge，删除远端分支。
-3. 【待办】本地收尾：
+1. ✅ PR #1「Feat/w2 engineering」已在 GitHub 网页开好，四段式描述见第 4 节；`pull_request` 事件触发 CI run `47476636200` → success。
+2. ✅ 已 Squash and merge，`merge_commit_sha = 6197c1b`（2026-12-05 04:05:37Z），远端 `feat/w2-engineering` 已删除；合并后 main 又触发 run `47476772441` → success。推分支阶段另有 `47277567254` / `47278494683` 两次 success。
+3. ✅ 本机收尾已完成：`git fetch --prune` → `checkout main && git pull`（fast-forward 到 `6197c1b`）→ 删除本地 `feat/w2-engineering`；现在 `main == origin/main == 6197c1b`，无 ahead/behind，无残留远端分支引用。W3 堆叠分支已用 `--onto` rebase 到新 main。
+
+**squash 合并踩到的两个坑（W4 以后还会遇到）**：
+
+- 原提交 `0c6e898` / `e36cdb2` 被压成 `6197c1b`，SHA 变了但内容一致（`git diff main feat/w2-engineering` 为空）。`git branch -d` 只认祖先关系，会误报 `not fully merged`；先用 `git diff` 确认内容一致，再 `git branch -D`。
+- `git cherry main feat/w2-engineering` 因 squash 显示两个 `+`（patch-id 对不上合并后的单个提交），所以 W3 堆叠分支**不能**直接 `git rebase main`，否则会试图重放 W2 那两个旧提交。正确写法是只重放 W3 提交：
 
 ```bash
-cd /d/ai-transition
-git checkout main
-git pull
-git branch -d feat/w2-engineering
-git fetch --prune
-git status -sb          # 应无 ahead/behind
-git log --oneline -3    # main 上应有一条 squash 合并记录
+git rebase --onto main e36cdb2 feat/w3-fastapi
 ```
 
 4. 【待办】W8 真调模型前把 `.env` 的 `APP_OPENAI_API_KEY` 换成真实值，再跑 `scripts/check_env.py`。这**不是 W2 的阻塞项**。
